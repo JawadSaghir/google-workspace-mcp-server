@@ -340,7 +340,13 @@ def main():
                 )
                 sys.exit(1)
 
-            server.run(transport="streamable-http", host="0.0.0.0", port=port)
+            from core.server import get_http_middleware
+            server.run(
+                transport="streamable-http",
+                host="0.0.0.0",
+                port=port,
+                middleware=get_http_middleware(),
+            )
         else:
             server.run()
     except KeyboardInterrupt:

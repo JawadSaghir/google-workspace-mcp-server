@@ -90,7 +90,17 @@ def _find_any_credentials(
             )
             return None
 
-        # Return credentials for the first user found
+        # Prefer USER_GOOGLE_EMAIL from environment if set
+        preferred_user = os.getenv("USER_GOOGLE_EMAIL", "").strip()
+        if preferred_user and preferred_user in users:
+            credentials = store.get_credential(preferred_user)
+            if credentials:
+                logger.info(
+                    f"[single-user] Found credentials for preferred user {preferred_user} via credential store"
+                )
+                return credentials
+
+        # Fallback to first user found
         first_user = users[0]
         credentials = store.get_credential(first_user)
         if credentials:

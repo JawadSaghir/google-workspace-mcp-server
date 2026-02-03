@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.middleware import Middleware
+from starlette.middleware.cors import CORSMiddleware
 
 from fastmcp import FastMCP
 from fastmcp.server.auth.providers.google import GoogleProvider
@@ -34,26 +35,41 @@ logger = logging.getLogger(__name__)
 _auth_provider: Optional[GoogleProvider] = None
 _legacy_callback_registered = False
 
-session_middleware = Middleware(MCPSessionMiddleware)
+
+def get_cors_middleware() -> Middleware:
+    """Create CORS middleware with configured origins."""
+    cors_origins_env = os.getenv("WORKSPACE_MCP_CORS_ORIGINS", "*").strip()
+    cors_origins = (
+        [origin.strip() for origin in cors_origins_env.split(",") if origin.strip()]
+        if cors_origins_env != "*"
+        else ["*"]
+    )
+    logger.info("CORS configured with origins: %s", ",".join(cors_origins))
+    return Middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD", "PATCH"],
+        allow_headers=[
+            "*",
+            "mcp-protocol-version",
+            "mcp-session-id",
+            "Authorization",
+            "Content-Type",
+        ],
+        expose_headers=["mcp-session-id", "*"],
+        allow_credentials=True,
+    )
 
 
-# Custom FastMCP that adds secure middleware stack for OAuth 2.1
-class SecureFastMCP(FastMCP):
-    def streamable_http_app(self) -> "Starlette":
-        """Override to add secure middleware stack for OAuth 2.1."""
-        app = super().streamable_http_app()
-
-        # Add middleware in order (first added = outermost layer)
-        # Session Management - extracts session info for MCP context
-        app.user_middleware.insert(0, session_middleware)
-
-        # Rebuild middleware stack
-        app.middleware_stack = app.build_middleware_stack()
-        logger.info("Added middleware stack: Session Management")
-        return app
+def get_http_middleware() -> list:
+    """Get the list of middleware for HTTP transport."""
+    return [
+        get_cors_middleware(),
+        Middleware(MCPSessionMiddleware),
+    ]
 
 
-server = SecureFastMCP(
+server = FastMCP(
     name="google_workspace",
     auth=None,
 )

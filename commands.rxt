@@ -1,0 +1,2 @@
+
+Start-Process -FilePath "powershell" -ArgumentList "-NoExit", "-Command", "cd D:\flutter_assignment\backend; python .\google_workspace_mcp\main.py --transport streamable-http"

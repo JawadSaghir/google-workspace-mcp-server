@@ -295,7 +295,7 @@ def handle_http_errors(
                     # Check if this is an API not enabled error
                     if (
                         error.resp.status == 403
-                        and "accessNotConfigured" in error_details
+                        and ("accessNotConfigured" in error_details or "SERVICE_DISABLED" in error_details)
                     ):
                         enablement_msg = get_api_enablement_message(
                             error_details, service_type
